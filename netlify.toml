@@ -1,0 +1,41 @@
+[build]
+  command = "npm install --omit=dev"
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# Tautan pendek untuk promosi
+[[redirects]]
+  from = "/tryout"
+  to = "/#tryout"
+  status = 302
+[[redirects]]
+  from = "/analisis"
+  to = "/#analisis"
+  status = 302
+[[redirects]]
+  from = "/aplikasi"
+  to = "/#dasbor"
+  status = 302
+[[redirects]]
+  from = "/live"
+  to = "/#live"
+  status = 302
+[[redirects]]
+  from = "/kelola"
+  to = "/#kelola"
+  status = 302

@@ -1,0 +1,93 @@
+/* ============================================================
+   AKUN, PEMBAYARAN, DAN PENYIMPANAN PROGRES
+   ============================================================ */
+let AKUN=null; // null belum diketahui, false belum masuk, objek sudah masuk
+let SITUS={judul:"",sub:"",umum:"",umumUrl:"",segera:"Paket tryout ditambah secara berkala",harga:25000,sampai:"2027-05-31",pemilik:"",email:"",wa:"",alamat:""},BAYAR={aktif:false,uji:true};
+const rp=n=>"Rp"+fmt(n);
+async function api(jalur,badan){const metode=badan?"POST":"GET";let kode,d;
+ if(window.API_CONTOH)({status:kode,data:d}=await window.API_CONTOH(metode,jalur,badan));
+ else{let r;try{const s=jalur==="situs"&&window.S0;window.S0=null;r=s&&await s||await fetch("api/"+jalur,{method:metode,headers:{"x-siap":"1",...(badan?{"content-type":"application/json"}:{})},body:badan?JSON.stringify(badan):undefined})}catch{throw Error("Tidak ada sambungan internet. Coba lagi.")}
+  if(!(r.headers.get("content-type")||"").includes("json"))throw Error("Bagian server belum terpasang. Lihat README untuk cara memasangnya di Netlify.");kode=r.status;d=await r.json()}
+ if(kode>=400){if(kode===401&&AKUN&&jalur!=="masuk"){AKUN=false;ingatTuju(location.hash.slice(1));ke("masuk")}throw Object.assign(Error(d.galat||"Terjadi gangguan. Coba lagi."),{kode})}return d}
+
+/* ---------- masuk dan daftar ---------- */
+const ingatTuju=h=>{try{sessionStorage.setItem("tuju",h)}catch{window.tujuMem=h}},ambilTuju=()=>{let h;try{h=sessionStorage.getItem("tuju");sessionStorage.removeItem("tuju")}catch{h=window.tujuMem}return h&&!/^(masuk|daftar|beranda)$/.test(h)?h:"dasbor"};
+let modeMasuk="daftar";
+RUTE.masuk=(_,asli)=>{if(AKUN&&!window.SUNTING)return ke("dasbor");modeMasuk=asli==="daftar"?"daftar":"masuk";const d=modeMasuk==="daftar";$("#ak-j").textContent=d?"Buat akun":"Masuk";$("#ak-k").textContent=d?"Tryout, materi, dan info formasi langsung terbuka.":"Lanjutkan belajarmu.";
+ $("#ak-nama").closest("label").hidden=!d;$("#ak-setuju").closest("label").hidden=!d;$("#ak-kirim").textContent=d?"Daftar":"Masuk";$("#ak-sandi").autocomplete=d?"new-password":"current-password";$("#ak-p").hidden=!d;
+ $$(".pl-m a").forEach(a=>a.hash===(d?"#daftar":"#masuk")?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("#ak-ganti").innerHTML=d?'Sudah punya akun? <a href="#masuk">Masuk</a>':'Belum punya akun? <a href="#daftar">Buat akun</a>';$("#ak-lupa").hidden=d;$("#ak-galat").textContent="";};
+$("#ak-mata").addEventListener("click",()=>{const e=$("#ak-sandi"),b=e.type==="password";e.type=b?"text":"password";$("#ak-mata").textContent=b?"Sembunyikan":"Lihat"});
+/* lupa kata sandi: permintaan masuk ke halaman Kelola, lalu admin yang mengirim kata sandi sementara */
+$("#ak-lupa").addEventListener("click",async e=>{const G=$("#ak-galat"),m=$("#ak-email").value.trim();G.classList.remove("lolos");if(!m){G.textContent="Isi emailmu dulu, lalu ketuk Lupa kata sandi lagi.";return $("#ak-email").focus()}try{await sibuk(e.target,"Mengirim permintaan…",()=>api("lupa",{email:m}));G.classList.add("lolos");G.innerHTML=`Permintaanmu sudah masuk. Pengelola akan mengirim kata sandi sementara ke ${esc(m)}.${kontak()?` Perlu cepat? Hubungi ${kontak()}.`:""}`}catch(x){G.textContent=x.message}});
+const kontak=()=>[SITUS.wa&&`<a href="https://wa.me/${esc(SITUS.wa)}">WhatsApp</a>`,SITUS.email&&`<a href="mailto:${esc(SITUS.email)}">${esc(SITUS.email)}</a>`].filter(Boolean).join(" atau ");
+async function sibuk(b,teks,f){const t=b.textContent;b.disabled=true;b.textContent=teks;try{return await f()}finally{b.disabled=false;b.textContent=t}}
+$("#f-ak").addEventListener("submit",async e=>{e.preventDefault();const G=$("#ak-galat"),d=modeMasuk==="daftar";G.textContent="";G.classList.remove("lolos");try{const a=await sibuk($("#ak-kirim"),d?"Mendaftarkan…":"Memeriksa…",()=>api(modeMasuk,{nama:$("#ak-nama").value,email:$("#ak-email").value,sandi:$("#ak-sandi").value,setuju:$("#ak-setuju").checked}));$("#ak-sandi").value="";await sudahMasuk(a,ambilTuju())}catch(x){G.textContent=x.message}});
+async function sudahMasuk(a,tuju){AKUN=a;simpan("pernah",1);const ulang=await tarikData();const h=a.gantiSandi?"akun":perluTarget(a)&&tuju!=="akun"?(ingatTuju(tuju),"target"):tuju;if(ulang){location.hash=h;return location.reload()}await muatIsi();tampilAkun();ke(h)}
+async function keluar(){try{await kirimData()}catch{}try{await api("keluar",{})}catch{}for(const k of[...DATA_K,"pemilik","dataT"])simpan(k,null);location.hash="beranda";location.reload()}
+const tampilAkun=()=>{const m=!!AKUN;document.body.classList.toggle("masuk",m);document.body.classList.toggle("adm",AKUN?.peran==="admin");$$(".tamu").forEach(e=>e.hidden=m&&!window.SUNTING);$$(".anggota").forEach(e=>e.hidden=!m||!!window.SUNTING);$$(".khusus-admin").forEach(e=>e.hidden=AKUN?.peran!=="admin");if(m)$("#ak-huruf").innerHTML=avatarHTML(AKUN.profil);segarkanMenu()};
+
+/* ---------- progres mengikuti akun ---------- */
+const DATA_K=["skor","riwayat","stat","harian","salah","lihat","berkas","rencana","kartu","fokus","targetPos","jurusan","kartuku","dibaca","lewat","lokT"];
+let tKirim=null,ditarik=false;
+window.berubah=k=>{if(!ditarik||!AKUN||!DATA_K.includes(k))return;clearTimeout(tKirim);tKirim=setTimeout(()=>kirimData().catch(()=>{}),4000)};
+async function kirimData(){clearTimeout(tKirim);if(!AKUN)return;const d={};for(const k of DATA_K){const v=ambil(k,null);if(v!=null)d[k]=v}const r=await api("data",{d});simpan("dataT",r.t)}
+/* hasil true berarti isi perangkat diganti dan halaman perlu dimuat ulang */
+async function tarikData(){const lain=ambil("pemilik","")&&ambil("pemilik","")!==AKUN.email;let r;try{r=await api("data")}catch{ditarik=true;return false}
+ if(!lain&&r.t<=ambil("dataT",0)){simpan("pemilik",AKUN.email);ditarik=true;if(!r.t)kirimData().catch(()=>{});return false}
+ if(lain||r.t){let beda=lain;for(const k of DATA_K){const v=r.d[k]??null;if(lain||v!=null){if(JSON.stringify(ambil(k,null))!==JSON.stringify(v))beda=true;simpan(k,v)}}if(lain){simpan("ujian",null);simpan("hasil",null)}simpan("dataT",r.t);simpan("pemilik",AKUN.email);ditarik=true;return beda}
+ simpan("pemilik",AKUN.email);ditarik=true;return false}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&tKirim)kirimData().catch(()=>{})});
+
+/* ---------- isi yang diatur admin ---------- */
+const ruas=R=>R.map(([t,f,u])=>{let h=esc(t);if(f?.includes("b"))h=`<b>${h}</b>`;if(f?.includes("i"))h=`<i>${h}</i>`;return u?`<a href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':""}>${h}</a>`:h}).join("");
+const gambarBlok=B=>B.map(b=>b.t==="img"?`<figure><img src="${esc(b.s)}" alt="${esc(b.a||"")}" loading="lazy">${b.a?`<figcaption>${esc(b.a)}</figcaption>`:""}</figure>`:b.b?`<${b.t}>${b.b.map(r=>`<li>${ruas(r)}</li>`).join("")}</${b.t}>`:b.t==="q"?`<blockquote>${ruas(b.r)}</blockquote>`:`<${b.t}>${ruas(b.r)}</${b.t}>`).join("");
+const HALAMAN=new Map,BANK=[TWK,VERBAL,TKP,SKB],ASLI={artikel:[...ARTIKEL],materi:[...MATERI],soal:BANK.map(a=>[...a])};
+/* gabungkan isi bawaan dengan isi dari admin: id sama berarti mengganti, {hapus:true} berarti disembunyikan */
+const gabung=(asli,ubah,jadi)=>[...Object.entries(ubah||{}).filter(([id,v])=>!v.hapus&&!asli.some(a=>a.id===id)).map(([id,v])=>jadi(id,v)).reverse(),...asli.filter(a=>!ubah?.[a.id]?.hapus).map(a=>ubah?.[a.id]?jadi(a.id,ubah[a.id]):a)];
+let SOROT=[];
+const isiUlang=(a,b)=>a.splice(0,a.length,...b);
+function pasangIsi(d){isiUlang(ARTIKEL,gabung(ASLI.artikel,d.artikel,(id,v)=>({id,k:esc(v.k),j:esc(v.j),t:v.t,m:v.m,b:gambarBlok(v.isi)})).sort((a,b)=>b.t.localeCompare(a.t)));isiUlang(MATERI,gabung(ASLI.materi,d.materi,(id,v)=>({id,tes:v.tes,latih:v.latih||ASLI.materi.find(a=>a.id===id)?.latih||"",j:esc(v.j),m:v.m,b:gambarBlok(v.isi)})));HALAMAN.clear();for(const[id,v]of Object.entries(d.halaman||{}))if(!v.hapus)HALAMAN.set(id,v);SOROT=d.sorotan||[];
+ BANK.forEach((a,i)=>isiUlang(a,ASLI.soal[i]));TAMBAH.numerik.length=TAMBAH.figural.length=0;for(const q of Object.values(d.soal||{})){if(q.hapus)continue;const g=q.g?`<img class="gb-s" src="${esc(q.g)}" alt="">`:"",b=[q.t,esc(q.s),q.o.map(esc),esc(q.x||""),g,true],w=TOPIK[q.t][0];q.t in TAMBAH?TAMBAH[q.t].push(b):(w==="TWK"?TWK:w==="TIU"?VERBAL:w==="SKB"?SKB:TKP).push(b)}
+ segarkanArtikel();bangunIndeks()}
+async function muatIsi(){try{pasangIsi(await api("isi"))}catch{}if(AKUN.analisis)await muatPeta()}
+function pasangSitus(d){bobotI={};SITUS={...SITUS,...d.pengaturan};if(d.paket){PAKET.clear();for(const p of d.paket)PAKET.set(p.id,{n:p.n,m:p.m})}$$("[data-jp]").forEach(e=>e.textContent=katakan(PAKET.size));$$("[data-jn]").forEach(e=>e.textContent=PAKET.size);window.gambarRuang?.();pasang($("#ld-sg"),segeraTO());BAYAR={aktif:d.bayar,uji:d.uji};if(d.menu)MENU=d.menu;LOGO=d.logo||{};if(d.tanya)isiUlang(FAQ,d.tanya.map(q=>q.map(esc)));if(d.jadwal)isiUlang(JADWAL,d.jadwal.map(j=>j.map((x,i)=>i===0||i===4?esc(x):x)));if(d.pelamar){PEMBARUAN=esc(d.pelamar.tanggal);for(const x of INSTANSI)if(d.pelamar.d[x.id])Object.assign(x,d.pelamar.d[x.id])}
+ $("#ld-judul").textContent=SITUS.judul;$("#ld-sub").textContent=SITUS.sub;$$("[data-harga]").forEach(e=>e.textContent=rp(SITUS.harga));$$("[data-sampai]").forEach(e=>e.textContent=ft(tgl(SITUS.sampai)));
+ const u=$("#umum");u.hidden=!SITUS.umum;if(SITUS.umum)u.innerHTML=`<div class="w">${esc(SITUS.umum)}${SITUS.umumUrl?` <a href="${esc(SITUS.umumUrl)}">Selengkapnya</a>`:""}</div>`;
+ const k=(n,v)=>v?`<p><b>${n}:</b> ${esc(v)}</p>`:"";$("#y-kontak").innerHTML=k("Pengelola",SITUS.pemilik)+(kontak()?`<p>${kontak()}</p>`:"")+k("Alamat",SITUS.alamat)||"<p>Kontak pengelola belum diisi.</p>";
+ $("#ld-faq").innerHTML=FAQ.slice(0,5).map(([q,a])=>`<details class="mt"><summary>${q}</summary><article><p>${a}</p></article></details>`).join("");segarkanMenu();window.segarkanJadwal?.();window.segarkanTanda?.();pasangDepan(d.depan);pasangTulisan(d.tulisan)}
+/* bagian halaman depan: urutan dan tampil atau tidaknya diatur admin */
+const DEPAN_B=$$("#v-beranda [data-bg]").map(e=>({id:e.dataset.bg,mati:false}));
+function pasangDepan(L){const V=$("#v-beranda"),E=id=>V.querySelector(`[data-bg="${id}"]`);L=(L||DEPAN_B).filter(b=>E(b.id));if($$("#v-beranda [data-bg]").map(e=>e.dataset.bg).join()!==L.map(b=>b.id).join())V.append(...L.map(b=>E(b.id)));for(const b of L)E(b.id).hidden=b.mati;}
+
+/* ---------- pembayaran ----------
+   Peserta yang sudah masuk membayar lewat akunnya. Pengunjung boleh membayar dulu: isi nama dan email, bayar, lalu buat kata sandi di #aktif. */
+RUTE.beli=()=>{if(!AKUN||window.SUNTING){$("#bl-p").textContent="";const b=ambil("beli",null);$("#bl-s").innerHTML=`<form id="bl-f" class="bl-f" novalidate><label>Nama lengkap<input id="bl-n" autocomplete="name" maxlength="60"></label><label>Email<input id="bl-e" type="email" autocomplete="email" maxlength="120" autocapitalize="none"></label><label class="cek"><input type="checkbox" id="bl-o"><span>Saya setuju dengan <a href="#ketentuan">ketentuan dan kebijakan privasi</a></span></label><button class="btn mag penuh" id="bl-k"${BAYAR.aktif?"":" disabled"}>Bayar ${rp(SITUS.harga)}</button></form><p class="ket">${BAYAR.aktif?(BAYAR.uji?"Mode uji. Tidak ada uang sungguhan yang berpindah.":"Lewat Midtrans: QRIS, transfer bank, atau dompet digital."):"Pembayaran belum diaktifkan pengelola."} Setelah bayar, kamu tinggal membuat kata sandi.</p><p class="ket">Sudah punya akun? <a href="#masuk" id="bl-m">Masuk</a>${b?`. <a href="#aktif-${esc(b.id)}.${esc(b.k)}">Lanjutkan pembayaran terakhirmu</a>`:""}</p>`;return}
+ const a=AKUN.analisis;$("#bl-s").innerHTML=a?`<p class="lolos">Analisis sudah aktif${AKUN.sampai?" sampai "+ft(new Date(AKUN.sampai)):""}.</p><a class="btn mag penuh" href="#analisis">Buka analisis</a>`:`<button class="btn mag penuh" id="bl-b"${BAYAR.aktif?"":" disabled"}>Bayar ${rp(SITUS.harga)}</button><p class="ket">${BAYAR.aktif?(BAYAR.uji?"Mode uji. Tidak ada uang sungguhan yang berpindah.":"Lewat Midtrans: QRIS, transfer bank, atau dompet digital."):"Pembayaran belum diaktifkan pengelola."}</p><button class="link" id="bl-c">Sudah bayar? Cek status</button>`};
+async function cekBayar(){const P=$("#bl-p");P.className="";P.textContent="Mengecek pembayaran…";try{const d=await api("cek",{});if(d.status==="lunas"){AKUN={...AKUN,...d};await muatPeta();tampilAkun();RUTE.beli();P.className="lolos";P.textContent="Pembayaran diterima. Analisis sudah terbuka.";letus($("#bl-s"));return true}P.textContent={menunggu:"Pembayaran belum masuk. Selesaikan dulu, lalu cek lagi.",gagal:"Pembayaran gagal atau kedaluwarsa. Silakan bayar lagi.",dikembalikan:"Pembayaran ini sudah dikembalikan.","tidak-ada":"Belum ada pembayaran di akun ini."}[d.status]}catch(x){P.className="gagal";P.textContent=x.message}return false}
+$("#v-beli").addEventListener("submit",async e=>{e.preventDefault();const P=$("#bl-p");P.className="";P.textContent="";try{const d=await sibuk($("#bl-k"),"Membuka pembayaran…",()=>api("beli",{nama:$("#bl-n").value,email:$("#bl-e").value,setuju:$("#bl-o").checked}));simpan("beli",{id:d.id,k:d.k});if(d.contoh){P.textContent="Simulasi pembayaran…";setTimeout(()=>ke(`aktif-${d.id}.${d.k}`),900)}else location.href=d.url}catch(x){P.className="gagal";P.textContent=x.message}});
+/* sesudah pembayaran tamu: tunggu lunas, lalu buat kata sandi atau masuk bila akunnya sudah ada */
+let aktifKe=0;
+RUTE.aktif=async sub=>{const b=sub?{id:sub.split(".")[0],k:sub.split(".")[1]}:ambil("beli",null),E=$("#at-i"),no=++aktifKe,isiE=(j,p,l="")=>{if(no===aktifKe)E.innerHTML=`<h1>${j}</h1><p>${p}</p>${l}<p id="at-p" role="alert"></p>`};if(!b?.id)return ke("beli");isiE("Mengecek pembayaran…","Tunggu sebentar.");let d;
+ for(let i=0;i<5;i++){try{d=await api(`klaim?id=${encodeURIComponent(b.id)}&k=${encodeURIComponent(b.k||"")}`)}catch(x){return isiE("Tautan tidak berlaku",esc(x.message),'<a class="btn mag" href="#beli">Kembali ke pembayaran</a>')}if(d.status!=="menunggu"||no!==aktifKe)break;if(i<4)await new Promise(r=>setTimeout(r,2500))}if(no!==aktifKe)return;
+ if(d.status!=="lunas")return isiE(d.status==="menunggu"?"Pembayaran belum masuk":"Pembayaran belum berhasil",d.status==="menunggu"?"Selesaikan pembayaranmu, lalu tekan Cek lagi. Halaman ini juga bisa dibuka lagi nanti.":"Pembayaranmu gagal, kedaluwarsa, atau sudah dikembalikan.",d.status==="menunggu"?'<button class="btn mag" data-at="cek">Cek lagi</button>':'<a class="btn mag" href="#beli">Bayar lagi</a>');
+ if(AKUN){if(AKUN.email===d.email){AKUN={...AKUN,...await api("saya")};await muatPeta();tampilAkun();simpan("beli",null)}return isiE("Analisis sudah aktif",`Akses dipasang di ${esc(d.email)}.`,'<a class="btn mag" href="#analisis">Buka analisis</a>')}
+ if(d.ada){simpan("beli",null);simpan("pernah",1);ingatTuju("analisis");$("#ak-email").value=d.email;return isiE("Pembayaran diterima",`Analisis sudah aktif di akun ${esc(d.email)}. Masuk untuk membukanya.`,'<a class="btn mag" href="#masuk">Masuk</a>')}
+ isiE("Satu langkah lagi",`Pembayaranmu sudah kami terima. Buat kata sandi untuk ${esc(d.email)}, lalu analisismu langsung terbuka.`,`<form id="at-f" novalidate data-id="${esc(b.id)}" data-k="${esc(b.k)}"><input type="email" autocomplete="username" value="${esc(d.email)}" hidden><label>Kata sandi baru<input id="at-s" type="password" autocomplete="new-password" maxlength="100"><small>Minimal 8 karakter.</small></label><button class="btn mag penuh" id="at-b">Buka analisisku</button></form>`);letus($("#at-b"))};
+$("#at-i").addEventListener("click",e=>{if(e.target.dataset.at==="cek")buka()});
+$("#at-i").addEventListener("submit",async e=>{e.preventDefault();const f=e.target.dataset,P=$("#at-p");P.className="gagal";P.textContent="";try{const a=await sibuk($("#at-b"),"Menyiapkan akunmu…",()=>api("klaim",{id:f.id,k:f.k,sandi:$("#at-s").value}));simpan("beli",null);await sudahMasuk(a,"analisis")}catch(x){P.textContent=x.message}});
+$("#v-beli").addEventListener("click",async e=>{if(e.target.id==="bl-m")ingatTuju("analisis");if(e.target.id==="bl-c")cekBayar();if(e.target.id!=="bl-b")return;const P=$("#bl-p");P.className="";P.textContent="";try{const d=await sibuk(e.target,"Membuka pembayaran…",()=>api("bayar",{}));if(d.contoh){P.textContent="Simulasi pembayaran…";setTimeout(cekBayar,900)}else location.href=d.url}catch(x){P.className="gagal";P.textContent=x.message}});
+
+/* halaman kelola, mode live, dan penyunting tulisan baru diunduh saat admin memakainya */
+const UNDUH={};const unduhJS=n=>UNDUH[n]??=new Promise((ya,tidak)=>{const l=document.createElement("link");l.rel="stylesheet";l.href=`css/${n}.css`;document.head.append(l);const j=document.createElement("script");j.src=`js/${n}.js`;j.onload=ya;j.onerror=()=>{UNDUH[n]=null;tidak(Error("Halaman ini gagal diunduh. Cek sambungan internet."))};document.body.append(j)});
+RUTE.kelola=async sub=>{if(!window.bukaKelola){$("#v-kelola").innerHTML='<div class="w blok"><p>Memuat…</p></div>';try{await unduhJS("admin")}catch(x){return void($("#v-kelola").innerHTML=`<div class="w blok"><p class="gagal">${x.message}</p></div>`)}if(hal!=="kelola")return}bukaKelola(sub)};
+/* halaman tiap program, terbuka untuk semua pengunjung */
+RUTE.program=async sub=>{const E=$("#v-program");if(!window.bukaProgram){E.innerHTML='<div class="w blok"><p>Memuat…</p></div>';try{await unduhJS("program")}catch(x){E.innerHTML=`<div class="w blok"><p class="gagal">${x.message}</p></div>`;return}if(hal!=="program")return}bukaProgram(sub)};
+RUTE.live=async()=>{$("#v-live").innerHTML||='<p class="w blok">Memuat…</p>';try{await unduhJS("live");if(!PETA)await muatPeta();if(hal==="live")bukaLive()}catch(x){$("#v-live").innerHTML=`<p class="w blok gagal">${x.message}</p>`}};
+
+/* ---------- mulai ---------- */
+/* isi situs terakhir disimpan di perangkat supaya kunjungan berikutnya langsung memakai tulisan yang benar */
+async function mulai(){addEventListener("hashchange",buka);const c=ambil("situs",null);if(c)try{pasangSitus(c)}catch{}buka();const[,a]=await Promise.allSettled([api("situs").then(d=>{simpan("situs",d);pasangSitus(d)}),api("saya")]);
+ AKUN=a.status==="fulfilled"&&a.value.masuk?a.value:false;if(AKUN){if(await tarikData())return location.reload();await muatIsi()}tampilAkun();
+ const p=new URLSearchParams(location.search),bl=ambil("beli",null),kl=p.get("k")||bl&&bl.id===(p.get("bayar")||p.get("order_id"))&&bl.k;if(kl){history.replaceState(null,"",`${location.pathname}#aktif-${p.get("bayar")||p.get("order_id")}.${kl}`);return buka()}
+ if(p.has("bayar")||p.has("order_id")){history.replaceState(null,"",location.pathname+"#beli");buka();if(AKUN)for(let i=0;i<4&&!await cekBayar();i++)await new Promise(r=>setTimeout(r,2500));return}
+ if(hal==="tunggu"||location.hash&&location.hash!=="#beranda")buka()}

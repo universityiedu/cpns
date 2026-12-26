@@ -1,0 +1,97 @@
+/* ============================================================
+   MODE LIVE untuk iPad dan TikTok. Hanya admin, dan baru diunduh saat #live dibuka.
+   Satu halaman saja: skor dan posisi di atas, hasilnya langsung di bawah.
+   Dua mode: memasukkan skor penonton, atau prediksi skor yang dibutuhkan untuk lolos tanpa skor.
+   Jabatannya bisa dipersempit sampai satu lokasi, misalnya Statistisi di Jawa Barat.
+   Hitungannya sama dengan halaman analisis.
+   ============================================================ */
+(()=>{
+const V=$("#v-live"),NM3={twk:"TWK",tiu:"TIU",tkp:"TKP"};
+let tU,A={twk:"",tiu:"",tkp:""},pos=ambil("livePos",[])[0]||"",ruas="",segarA=true,cariB=false,lok=ambil("liveLok",""),langkah=1,X=null,kunciL="",ruang=ambil("liveRuang",false),mode=ambil("liveMode","skor");
+["m-cheer","m-wave","m-read","posisi","banding","piala","rasio","twk","tiu","tkp"].forEach(n=>{new Image().src=`assets/${n}.webp`});
+const penuh=()=>TES3.every(x=>A[x]!==""),jml=()=>TES3.reduce((a,x)=>a+(+A[x]||0),0),posA=()=>{const t=posK(pos)||posK("bps:Statistisi AP");t.e=t.p&&lok&&FM?formasiPos(t.p).find(e=>e.h===lok)||null:null;t.f=t.e?t.e.f:t.p?t.p.f:t.x.f;return t};
+
+/* ---------- kerangka ---------- */
+window.bukaLive=()=>{if(!PETA)return void(V.innerHTML='<p class="w blok gagal">Data analisis belum bisa dimuat. Coba lagi.</p>');
+ V.innerHTML=`<div class="lv${ruang?" rng":""}"><header class="lv-a"><span class="brand"><img src="assets/m-head.webp" alt="" width="44" height="44">CekPNS</span><div class="lv-md" role="group" aria-label="Mode live"><button data-mode="skor">Masukkan skor</button><button data-mode="prediksi">Prediksi skor lolos</button></div><div><button class="lv-m" data-lv="baru">Skor baru</button><button data-lv="ruang" aria-pressed="${ruang}">Ruang komentar</button>${document.fullscreenEnabled||document.webkitFullscreenEnabled?'<button data-lv="penuh">Layar penuh</button>':""}<button data-lv="keluar">Keluar</button></div></header>
+ <div class="lv-i">${TES3.map((x,i)=>`<button class="lv-n a${i}" data-ruas="${x}"><span>${NM3[x]}</span><b></b></button>`).join("")}<div class="lv-t"><span>Skor akhir</span><b></b></div><button class="lv-ps" data-lv="cari" aria-expanded="false"></button>
+ <div class="lv-p" hidden>${[1,2,3,4,5,6,7,8,9,"hapus",0,"lanjut"].map(k=>`<button data-t="${k}"${k==="hapus"||k==="lanjut"?' class="ls"':""}>${k==="hapus"?"Hapus":k==="lanjut"?"Lanjut":k}</button>`).join("")}<p role="alert"></p></div>
+ <div class="lv-c" hidden><input id="lv-cari" type="search" autocomplete="off" placeholder="Ketik jabatan, instansi, atau kota" aria-label="Cari posisi"><div id="lv-c"></div></div></div>
+ <div class="lv-b" id="lv-b"></div><div class="lv-r" aria-hidden="true"></div></div>`;
+ kunciL="";if(mode==="skor"&&!penuh())bukaP("twk");gambar();if(!FM)muatFM().then(()=>{if(hal==="live")gambar()}).catch(()=>{});if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(tU);tU=setTimeout(pas,120)}).observe($("#lv-b"))};
+
+/* ---------- bagian atas: skor dan posisi ---------- */
+function atas(){const L0=V.querySelector(".lv");L0.classList.toggle("pr",mode==="prediksi");$$("[data-mode]",V).forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));V.querySelector("[data-lv=baru]").hidden=mode!=="skor";for(const x of TES3){const e=V.querySelector(`[data-ruas="${x}"]`);e.classList.toggle("on",ruas===x);e.querySelector("b").textContent=A[x]===""?"–":A[x]}V.querySelector(".lv-t b").textContent=TES3.some(x=>A[x]!=="")?jml():"–";
+ const t=posA(),B=V.querySelector(".lv-ps");pasang(B,`${tandaI(t.x)}<span><b>${esc(t.n)}</b><small>${t.e?`${PIN}${esc(namaL(t.e))}, ${esc(t.x.s)}`:`${esc(t.x.n)}${FM&&t.p&&formasiPos(t.p).length>1?`, ${fmt(formasiPos(t.p).length)} lokasi`:""}`}</small></span><em>Ganti</em>`);B.setAttribute("aria-expanded",cariB);
+ const P=V.querySelector(".lv-p"),C=V.querySelector(".lv-c");P.hidden=!ruas;if(ruas)P.dataset.r=ruas;C.hidden=!cariB}
+function bukaP(x){ruas=x;segarA=true;cariB=false;pesanP("");atas()}
+const pesanP=t=>V.querySelector(".lv-p p").textContent=t;
+/* papan angka: pindah sendiri ke subtes berikutnya bila angkanya sudah pasti. Angka pertama mengganti isi lama */
+function ketik(k){if(!ruas)return;const m=MAKS[ruas],i=TES3.indexOf(ruas);pesanP("");if(k==="hapus"){A[ruas]=segarA?"":A[ruas].slice(0,-1);segarA=false}else if(k==="lanjut"){i<2?bukaP(TES3[i+1]):ruas="";return gambar()}else{const v=String(+((segarA?"":A[ruas])+k));if(+v>m)return pesanP(`${NM3[ruas]} paling tinggi ${m}`);A[ruas]=v;segarA=false;if(+v*10>m){if(i<2){ruas=TES3[i+1];segarA=true}else ruas=""}}gambar()}
+/* pencarian posisi. Sebelum mengetik, yang tampil posisi yang terakhir dipakai.
+   Boleh langsung menyebut kotanya, misalnya "statistisi jawa barat". Langkah kedua memilih lokasi untuk jabatan yang sudah dipilih */
+const barisC=(data,logo,j,s)=>`<button ${data}>${logo}<span><b>${j}</b><small>${s}</small></span></button>`;
+function daftarC(q){const N=$("#lv-cari"),H=$("#lv-c");
+ if(langkah===2){const p=posA().p,L=formasiPos(p),c=cariFM(q,L),A=[...c.L].sort(URUT_L.kuota).slice(0,q.trim()?7:6);N.placeholder="Ketik kota, provinsi, atau unit";H.innerHTML=`<div class="lc-j"><button data-lv="jab">Ganti jabatan</button><span>${esc(p.n)}</span></div>${q.trim()?"":barisC('data-lok=""',tandaI(I(p.i)),"Semua lokasi",`${fmt(L.length)} lokasi, ${fmt(p.f)} kursi`)}${A.map(e=>barisC(`data-lok="${e.h}"`,`<i class="lc-p">${PIN}</i>`,tandai(e.u,c.K),`${[e.s,e.d].filter(Boolean).map(s=>tandai(s,c.K)).join(". ")}${e.s||e.d?", ":""}${fmt(e.f)} kursi`)).join("")||"<p>Tidak ada lokasi yang cocok.</p>"}`;return}
+ N.placeholder="Ketik jabatan, instansi, atau kota";const C=cariPos(q),K=C.K,L=K.length?C.dekat?[]:C.P.slice(0,7):[...ambil("livePos",[]).map(k=>posK(k)?.p).filter(Boolean),...[...POSISI].sort((a,b)=>b.f-a.f)].filter((p,i,a)=>a.indexOf(p)===i).slice(0,7),F=K.length&&(!L.length||C.dekat)&&FM?[...cariFM(q,semuaFM()).L].sort(URUT_L.kuota).slice(0,7):[],P=L.length||F.length?L:C.P.slice(0,7);
+ H.innerHTML=P.map(p=>barisC(`data-pos="${esc(kunciPos(p))}"`,tandaI(I(p.i)),tandai(p.n,K),`${tandai(I(p.i).s,K)}, ${fmt(p.f)} kursi`)).join("")+F.map(e=>barisC(`data-pos="${esc(kunciPos(e.p))}" data-lok="${e.h}"`,tandaI(I(e.p.i)),tandai(e.p.n,K),`${tandai(namaL(e),K)}${e.d?", "+tandai(e.d,K):""}, ${fmt(e.f)} kursi`)).join("")||"<p>Tidak ada posisi yang cocok.</p>"}
+/* daftar pencarian tidak pernah melewati bawah layar, juga saat papan ketik iPad terbuka */
+function muatC(){const C=V.querySelector(".lv-c");if(!C||C.hidden)return;const v=window.visualViewport;C.style.maxHeight=Math.max(190,(v?v.offsetTop+v.height:innerHeight)-C.getBoundingClientRect().top-10)+"px"}
+window.visualViewport?.addEventListener("resize",()=>{if(hal==="live")muatC()});
+function tutupC(){cariB=false;langkah=1;document.activeElement?.blur();gambar()}
+function pilihPos(k,h){pos=k;lok=h||"";simpan("liveLok",lok);simpan("livePos",[k,...ambil("livePos",[]).filter(x=>x!==k)].slice(0,7));const t=posA();if(h==null&&cariB&&t.p&&FM&&formasiPos(t.p).length>1){langkah=2;atas();const N=$("#lv-cari");N.value="";return daftarC("")}tutupC()}
+
+/* ---------- hasil: semuanya dalam satu halaman ---------- */
+const kt=(k,j,h)=>`<section class="lk ${k}">${j?`<h2>${j}</h2>`:""}${h}</section>`;
+const dua=(a,b)=>`<div class="lk-d">${[a,b].map(([n,v,k,c])=>`<div class="${c}"><span>${n}</span><b class="bsr1">${v}</b><small>${k}</small></div>`).join("")}</div>`;
+const utama=()=>{const{v,k,s}=X;return kt(`lk-u lv${k.length?1:v.lv}`,"",`${dua(["Skor akhir",s,"dari 550","gl"],["Peluang masuk SKB",k.length?"0%":v.sub.replace("± ","±"),k.length?"ambang batas belum lolos":`rentang ${Math.round(v.lo*100)} sampai ${Math.round(v.hi*100)}%`,"tr"])}<div class="lk-k"><p><b>${X.kata}.</b> ${k.length?"":s>=v.target?`Sudah ${s===v.target?"tepat di":`${s-v.target} poin di atas`} target.`:`${v.target-s} poin lagi menuju target.`}</p><img src="assets/m-${X.pose}.webp" alt=""></div>${garisSkor(s,v.batas,v.target)}`)};
+const ambang=()=>{const b=JALUR.umum;return kt("lk-a",`Ambang batas <em class="${X.k.length?"tl":"ll"}">${X.k.length?"Belum lolos":"Lolos"}</em>`,`<div class="lk-3">${TES3.map(x=>{const n=X.sk[x]-b[x];return`<div class="${n<0?"ti":"ya"}"><span>${NM3[x]}</span><b>${X.sk[x]}</b><small>minimal ${b[x]}</small></div>`}).join("")}</div>`)};
+const angkaL=()=>{const{t,P}=X,es=estT(t),L=LALU?.j[t.k],u=L?.a||L?.c||L?.b?.[3];return kt("lk-n","",`<div class="agk">${[["posisi",fmt(t.f),t.e?"kursi di lokasi ini":"kuota posisi ini"],["banding",es?`± ${fmt(es.n)}`:"Belum ada",es?`${t.e?"pelamar di sini":"perkiraan pelamar"}, ± ${es.rt} per kursi ${ramaiHTML(es.lv)}`:"perkiraan pelamar"],["piala",u||`± ${P[7]}`,u?"skor lolos terakhir 2024":"perkiraan skor lolos 2024"],["rasio",P[1],"target aman tahun ini"]].map(([g,a,b])=>`<div><img src="assets/${g}.webp" alt="" width="300" height="300"><b>${a}</b><span>${b}</span></div>`).join("")}</div>`)};
+const pesaing=()=>kt("lk-s","Pesaing",`<div class="lk-2"><div><b>± ${fmt(X.br.u)}</b><span>urutanmu dari ${fmt(X.br.n)} peserta per kursi</span></div><div><b>${bawahKu(X.s)}%</b><span>peserta SKD 2024 skornya di bawahmu</span></div></div>${gambarBaris1(X.br)}`);
+const mirip=()=>{const p=X.t.p,S=p?miripPos(p,X.s,8).L:[],ck=x=>x.jn==="Cek jurusan",L=[...S.filter(x=>!ck(x)),...S.filter(ck)].slice(0,4);return kt("lk-m","Posisi mirip",L.length?`<div class="lk-l">${L.map(({q,v,jn})=>`<button data-pos="${esc(kunciPos(q))}">${tandaI(I(q.i))}<span><b>${q.n}</b><small>${I(q.i).s}, kuota ${fmt(q.f)}${jn==="Cek jurusan"?", cek jurusan":""}</small></span><em class="s${v.lv}">${X.k.length?"0%":v.sub}</em></button>`).join("")}</div>`:"<p>Belum ada posisi mirip yang lebih longgar.</p>")};
+const skbL=()=>{const sk=X.t.p&&skbPos(X.t.p),W=["deep","blue","mag","sky","mid"];return kt("lk-b","SKB",sk?`<div class="tumpuk tb-b" aria-hidden="true">${sk.c.map(([,w],i)=>`<i class="w-${W[i]}" style="flex:${w}">${w>=14?w+"%":""}</i>`).join("")}</div><ul>${sk.c.map(([n,w],i)=>`<li><i class="w-${W[i]}"></i>${n} <b>${w}%</b></li>`).join("")}</ul><p>Nilai akhir: SKD 40% dan SKB 60%.</p>`:"<p>Bentuk SKB posisi ini belum dirinci.</p>")};
+/* formasi yang dibuka: semua lokasi terbanyak, atau rincian satu lokasi */
+const formasiL=()=>{const{t}=X;if(!t.p||!FM)return"";const L=formasiPos(t.p);if(!L.length)return"";if(t.e){const e=t.e;return kt("lk-f","Formasi ini",`<p class="lk-lo">${PIN}<b>${esc(e.u)}</b></p>${e.s||e.d?`<p>${[e.s,e.d].filter(Boolean).map(esc).join(". ")}</p>`:""}<div class="lk-q">${e.q.map((v,i)=>v?`<div><b>${fmt(v)}</b><span>${NJ[i].replace("Penyandang d","D")}</span></div>`:"").join("")}<div><b>${fmt(e.f*3)}</b><span>ikut SKB</span></div></div>`)}
+ const A=[...L].sort(URUT_L.kuota).slice(0,5),m=A[0].f,sisa=L.length-A.length;return kt("lk-f",`${L.length>1?`${fmt(L.length)} lokasi dibuka`:"Lokasi formasi"}`,`<ol class="lk-lk">${A.map(e=>`<li><button data-lok="${e.h}"><span>${esc(namaL(e).replace(/^Provinsi /,""))}</span><b>${fmt(e.f)}</b><i style="width:${Math.max(3,e.f/m*100)}%"></i></button></li>`).join("")}</ol>${sisa?`<p>dan ${fmt(sisa)} lokasi lain</p>`:""}`)};
+const syaratL=()=>{const p=X.t.p,e=X.t.e;if(!p)return"";const D=e&&RF[p.i],B=D?D.P[p.kode][e.n].slice(1):null,J=B?{l:[...new Set(B.flatMap(b=>D.K[b[4]]))].map(i=>D.N[i]),n:0}:jurusan(p),g=gajiPos(p),u=B?Math.max(...B.map(b=>b[2])):batasUsia(p);if(e&&!D)muatRF(p.i).then(()=>{kunciL="";if(hal==="live")gambar()}).catch(()=>{});return kt("lk-y","Syarat singkat",`<dl>${[["Pendidikan",JENJANG[p.j]],["Usia",`paling tua ${u} tahun`],["Gaji",g?g+" per bulan":""]].filter(r=>r[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>${J?.l.length?`<ul>${J.l.slice(0,5).map(j=>`<li>${esc(j)}</li>`).join("")}${J.l.length+J.n>5?`<li class="lg">+${fmt(J.l.length+J.n-5)}</li>`:""}</ul>`:""}`)};
+const laluL=()=>{const d=data24(X.t);return kt("lk-l24",`Skor lolos 2024${d.nas?" nasional":` di ${esc(d.asal)}`}`,`<div class="lk-3 lk-3n"><div><span>Terendah</span><b>${d.min}</b></div><div><span>Tengah</span><b>${d.med}</b></div><div><span>Tertinggi</span><b>${d.max}</b></div></div>`)};
+const akhirL=()=>kt("lk-ak","Nilai akhir bila SKB",`<div class="lk-3 lk-3n">${[60,70,80].map(n=>`<div><span>SKB ${n}</span><b>${dc(X.s/550*40+n*.6)}</b></div>`).join("")}</div>`);
+/* mode prediksi */
+const targetL=()=>{const P=X.P;return kt("lk-u lk-tg","",`${dua(["Target aman",P[1],"dari 550","gl"],["Batas minimal",P[0],"perkiraan skor terakhir","tr"])}<div class="lk-k"><p><b>Kejar ${P[1]}</b> supaya aman masuk SKB. Di bawah ${P[0]}, peluangnya kurang dari separuh.</p><img src="assets/m-wave.webp" alt=""></div>`)};
+const subtesL=()=>kt("lk-r","Bagi menjadi tiga subtes",rinciHTML(X.P,"umum"));
+const tanggaL=()=>kt("lk-t","Skor untuk setiap peluang",tanggaHTML(X.P));
+const ringanL=()=>{const L=lebihRingan(X.t,4);return kt("lk-m","Posisi mirip, skor lebih ringan",L.length?`<div class="lk-l">${L.map(({q,v,jn})=>`<button data-pos="${esc(kunciPos(q))}">${tandaI(I(q.i))}<span><b>${q.n}</b><small>${I(q.i).s}, kuota ${fmt(q.f)}${jn==="Cek jurusan"?", cek jurusan":""}</small></span><em>${v.target}</em></button>`).join("")}</div>`:"<p>Tidak ada posisi mirip dengan target yang lebih ringan.</p>")};
+/* susunan kolom mengikuti layar: mendatar empat, berdiri tiga, layar kecil dua, HP satu */
+const kolom=()=>{const w=innerWidth,h=innerHeight;return w<600?"h":w>h&&w>=900?"d":w>=700?"b":"t"};
+const SUSUN={d:[[utama,ambang,laluL],[angkaL,pesaing],[formasiL,syaratL],[mirip,skbL,akhirL]],b:[[utama,ambang,laluL,akhirL],[angkaL,pesaing,skbL],[formasiL,syaratL,mirip]],t:[[utama,ambang,laluL,skbL],[angkaL,pesaing,formasiL,mirip]],h:[[utama,ambang,angkaL,formasiL,pesaing,mirip,syaratL,skbL,laluL,akhirL]]},
+SUSUN_P={d:[[targetL,tanggaL,laluL],[angkaL,subtesL],[formasiL,syaratL],[ringanL,skbL]],b:[[targetL,tanggaL,laluL],[angkaL,subtesL,skbL],[formasiL,syaratL,ringanL]],t:[[targetL,tanggaL,skbL,laluL],[angkaL,subtesL,formasiL,ringanL]],h:[[targetL,subtesL,angkaL,formasiL,tanggaL,syaratL,laluL,ringanL,skbL]]};
+/* kartu yang disembunyikan lebih dulu bila layarnya sempit, dari yang paling tidak penting */
+const LEPAS=[".lk-ak",".lk-l24",".lk-y",".lk-b",".lk-f",".lk-m",".lk-t",".lk-r",".lk-s",".lk-a"];
+function gambar(){atas();const B=$("#lv-b"),L=V.querySelector(".lv"),pr=mode==="prediksi";if(!pr&&!penuh()){kunciL="";L.classList.add("ks");B.innerHTML='<div class="lv-0"><img src="assets/m-wave.webp" alt=""><p>Isi tiga skor di atas. Hasilnya langsung muncul di sini.</p></div>';return}
+ const sk={twk:+A.twk,tiu:+A.tiu,tkp:+A.tkp,jalur:"umum"},t=posA(),kl=kolom(),k=JSON.stringify([pr||sk,t.k,lok,!!FM,kl]),putar=X&&kunciL&&k.slice(0,-3)===kunciL.slice(0,-3);if(k===kunciL)return;kunciL=k;L.classList.remove("ks");X=pr?{t,P:PETA[t.k],k:[]}:konteks(sk,t);
+ B.innerHTML=`<div class="lv-h lv-h${kl}">${(pr?SUSUN_P:SUSUN)[kl].map(K=>`<div>${K.map(f=>f()).join("")}</div>`).join("")}</div>`;const G=[...B.querySelectorAll("img")].filter(i=>!i.complete).map(i=>new Promise(r=>i.onload=i.onerror=r));pas();if(G.length)Promise.all(G).then(pas);
+ if(GERAK){const P=B.firstElementChild;P.classList.add("baru");B.querySelectorAll(".bsr1,.agk b,.lk-2 b,.rsk b,.tgp b").forEach(naikkan);if(!pr&&!putar&&!X.k.length&&X.v.k>=.5)hujan()}}
+/* Isi selalu pas satu layar. Lebarnya dibuat W/s lalu dikecilkan s kali dengan transform, dan yang diukur tinggi aslinya.
+   Cara ini hasilnya sama di Safari iPad dan Chrome. Bila di ukuran terkecil pun belum muat, kartu yang kurang penting di kolom tertinggi disembunyikan. */
+function pas(){const B=$("#lv-b"),P=B?.querySelector(".lv-h");if(!P)return;const W=B.clientWidth,H=B.clientHeight,S=P.style,kecil=innerWidth<600;P.querySelectorAll(".lp").forEach(e=>e.classList.remove("lp"));B.classList.remove("gl");S.minHeight="0";
+ const tinggi=s=>{S.width=W/s+"px";return Math.max(P.offsetHeight,...[...P.children].map(k=>k.offsetHeight+24))*s},muat=s=>tinggi(s)<=H&&P.scrollWidth<=P.clientWidth+2;
+ if(kecil){S.width=S.transform=S.minHeight="";B.classList.add("gl");return}
+ const bawah=innerWidth>=900?.7:.66;S.alignItems="start";for(let n=0;n<8&&!muat(bawah);n++){const K=[...P.children].sort((a,b)=>b.offsetHeight-a.offsetHeight)[0],ada=[...K.children].filter(x=>!x.classList.contains("lp"));if(ada.length<2)break;const j=LEPAS.find(j=>ada.some(e=>e.matches(j)));if(!j)break;ada.find(e=>e.matches(j)).classList.add("lp")}S.alignItems="";
+ let a=bawah,z=1.7;if(!muat(a)){a=.45;z=bawah}for(let i=0;i<10;i++){const m=(a+z)/2;muat(m)?a=m:z=m}S.width=W/a+"px";S.minHeight=Math.floor(H/a)+"px";S.transform=`scale(${a})`;window.lvSkala=a}
+/* kertas warna-warni saat peluangnya bagus */
+function hujan(){const W=["#d6145a","#2596e0","#07407c","#f7a8c4","#7fd6bd"],E=V.querySelector(".lv");for(let i=0;i<40;i++){const p=document.createElement("i");p.className="lv-kt";p.style.cssText=`left:${Math.random()*100}%;background:${W[i%5]}`;E.append(p);p.animate([{transform:"translateY(-6vh) rotate(0)"},{transform:`translate(${(Math.random()-.5)*160}px,108vh) rotate(${500+Math.random()*900}deg)`}],{duration:1900+Math.random()*1700,delay:Math.random()*600,easing:"cubic-bezier(.3,.2,.7,1)",fill:"backwards"}).onfinish=()=>p.remove()}}
+
+/* ---------- kendali ---------- */
+V.addEventListener("click",e=>{const b=e.target.closest("button"),d=b?.dataset||{};
+ if(!b){if(!e.target.closest(".lv-p,.lv-c")&&(ruas||cariB)){ruas="";cariB=false;atas()}return}
+ if(d.mode){if(d.mode===mode)return;mode=d.mode;simpan("liveMode",mode);ruas="";cariB=false;if(mode==="skor"&&!penuh())bukaP("twk");return gambar()}if(d.t!=null)return ketik(d.t);if(d.ruas)return d.ruas===ruas?(ruas="",atas()):bukaP(d.ruas);if(d.lok!=null&&!d.pos)return cariB?pilihPos(pos,d.lok):(lok=d.lok,simpan("liveLok",lok),gambar());if(d.pos)return pilihPos(d.pos,d.lok??(b.closest("#lv-c")?null:""));
+ switch(d.lv){case"jab":langkah=1;$("#lv-cari").value="";daftarC("");return $("#lv-cari").focus();case"cari":cariB=!cariB;langkah=1;ruas="";atas();if(cariB){const c=$("#lv-cari");c.value="";daftarC("");c.focus();muatC()}return;
+  case"baru":A={twk:"",tiu:"",tkp:""};bukaP("twk");return gambar();
+  case"ruang":ruang=!ruang;simpan("liveRuang",ruang);V.querySelector(".lv").classList.toggle("rng",ruang);b.setAttribute("aria-pressed",ruang);return pas();
+  case"penuh":{const D=document,h=D.documentElement;return void(D.fullscreenElement||D.webkitFullscreenElement?(D.exitFullscreen||D.webkitExitFullscreen).call(D):(h.requestFullscreen||h.webkitRequestFullscreen).call(h))}case"keluar":return ke("kelola")}});
+V.addEventListener("input",e=>{if(e.target.id==="lv-cari")daftarC(e.target.value)});
+addEventListener("keydown",e=>{if(hal!=="live")return;if(e.key==="Escape"){ruas="";cariB=false;return atas()}if(e.target.id==="lv-cari")return void(e.key==="Enter"&&V.querySelector("#lv-c [data-pos],#lv-c [data-lok]")?.click());if(mode==="skor"&&/^\d$/.test(e.key)){if(!ruas)bukaP("twk");ketik(e.key)}else if(ruas&&e.key==="Backspace")ketik("hapus");else if(ruas&&e.key==="Enter"){e.preventDefault();ketik("lanjut")}});
+const ukurL=()=>{if(hal!=="live")return;clearTimeout(tU);tU=setTimeout(()=>{gambar();pas()},150)};addEventListener("resize",ukurL);addEventListener("orientationchange",ukurL);
+/* papan ketik iPad menggeser halaman. Setelah ditutup, posisinya dikembalikan supaya bagian bawah tidak terpotong */
+V.addEventListener("focusout",()=>setTimeout(()=>{if(hal==="live"&&!/INPUT/.test(document.activeElement?.tagName)){scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0;ukurL()}},60));
+})();

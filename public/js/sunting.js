@@ -1,0 +1,25 @@
+/* ============================================================
+   SUNTING TULISAN LANGSUNG DI HALAMAN. Hanya admin, diunduh saat dipakai.
+   Ketuk tulisan, ganti, simpan. Angka yang tidak diubah tetap berjalan sendiri.
+   ============================================================ */
+(()=>{
+const S=document.createElement("div");S.id="sunt";S.hidden=true;let D=null,ubah=true,tk;
+S.innerHTML='<div class="st-b"><p id="st-k"></p><div><button class="btn putih kc" data-st="mode"></button><button class="btn garis kc" data-st="selesai">Selesai</button></div></div><dialog id="st-d"><form method="dialog"></form></dialog>';
+const F=()=>S.querySelector("form"),DL=()=>S.querySelector("dialog");
+const mode=u=>{ubah=u;document.body.classList.toggle("st-on",u);S.querySelector("#st-k").innerHTML=u?"<b>Sunting tulisan.</b> Ketuk tulisan yang ingin diganti.":"<b>Jelajah.</b> Tombol dan tautan berjalan seperti biasa.";S.querySelector('[data-st="mode"]').textContent=u?"Pindah halaman":"Lanjut menyunting"};
+window.mulaiSunting=(h,d)=>{D=d;window.SUNTING=true;if(!S.isConnected)document.body.append(S);S.hidden=false;mode(true);ke(h);tampilAkun()};
+const selesai=()=>{clearTimeout(tk);window.SUNTING=false;S.hidden=true;document.body.classList.remove("st-on");tampilAkun();ke("kelola-tulisan")};
+/* semua potongan teks di dalam blok yang diketuk */
+function potongan(e){let B=e.closest("p,li,h1,h2,h3,h4,summary,label,dt,dd,th,td,figcaption,blockquote,button,a,time,small")||e;const ambilN=R=>{const L=[];jelajahT(R,n=>{if(/\p{L}/u.test(n.data)&&!n.parentElement.closest(TL_LUAR)&&n.parentElement.getClientRects().length)L.push(n)});return L};let L=ambilN(B);if(L.length>8)L=ambilN(e);return L.slice(0,8)}
+/* angka yang masih sama dengan aslinya disimpan sebagai {1}, {2}, supaya tetap mengikuti data */
+const keBaku=(b,A)=>{const p=A.map(()=>false);return b.replace(ANGKA,x=>{const i=A.findIndex((a,k)=>a===x&&!p[k]);if(i<0)return x;p[i]=true;return`{${i+1}}`})};
+let P=[];
+function buka(e){const k=e.closest?.(PH);if(k)P=[k].map(n=>{const l=asalP.get(n),asli=l&&n.placeholder===l.h?l.a:n.placeholder;return{n,asli,kini:n.placeholder,h:n.closest(".view")?.id.slice(2)||"*",b:bakuT(asli)}});else P=potongan(e).map(n=>{const l=TL.asal.get(n),asli=l&&n.data===l.h?l.a:n.data;return{n,asli,kini:n.data.replace(/\s+/g," ").trim(),h:halT(n),b:bakuT(asli)}});const nm=(AKUN.nama||"").split(" ")[0],pribadi=P.some(p=>nm.length>2&&p.asli.includes(nm)&&p.h!=="beranda");if(!P.length)return kabar("Ketuk tepat di tulisannya. Gambar dan pilihan daftar tidak bisa diganti dari sini.");if(pribadi)return kabar("Tulisan ini berisi nama akun, jadi tidak bisa diganti.");
+ const adaL=P.some(p=>TL.asal.get(p.n)||asalP.get(p.n)),satuH=P[0].h!=="*";F().innerHTML=`<h2>Ganti tulisan</h2>${P.map((p,i)=>`<label>${P.length>1?`Bagian ${i+1}`:"Tulisan"}<textarea data-i="${i}" rows="${Math.min(7,Math.ceil(p.kini.length/38)+1)}" maxlength="1200">${esc(p.kini)}</textarea></label>`).join("")}${satuH?'<label class="cek"><input type="checkbox" id="st-s"><span>Pakai juga di semua halaman lain yang tulisannya sama</span></label>':""}<p id="st-g" class="gagal" role="alert"></p><div class="baris"><button type="button" class="btn mag" data-st="simpan">Simpan</button>${adaL?'<button type="button" class="btn garis" data-st="asli">Kembalikan ke asli</button>':""}<button type="button" class="btn garis" data-st="batal">Batal</button></div>`;DL().showModal()}
+const kabar=t=>{const k=S.querySelector("#st-k");k.textContent=t;clearTimeout(tk);tk=setTimeout(()=>mode(ubah),3200)};
+async function simpanS(asli,b){let L=[...(D.tulisan||[])];const sm=F().querySelector("#st-s")?.checked;for(const el of F().querySelectorAll("textarea")){const p=P[+el.dataset.i],baru=el.value.replace(/\s+/g," ").trim(),h=sm?"*":p.h,k=keBaku(baru,p.asli.match(ANGKA)||[]),sama=keBaku(p.asli.replace(/\s+/g," ").trim(),p.asli.match(ANGKA)||[]);if(!asli&&baru===p.kini&&!sm)continue;L=L.filter(([x,a])=>!(a===p.b&&(x===p.h||x==="*"&&(sm||asli||p.h==="*")||sm)));if(!asli&&k!==sama)L.push([h,p.b,k])}
+ try{const r=await sibuk(b,"Menyimpan…",()=>api("admin/isi",{bagian:"tulisan",data:L.length?L:null}));D.tulisan=r.data;DL().close();pasangTulisan(r.data||[]);const c=ambil("situs",null);if(c)simpan("situs",{...c,tulisan:r.data});kabar("Tersimpan dan sudah tampil ke pengunjung.")}catch(x){F().querySelector("#st-g").textContent=x.message}}
+S.addEventListener("click",e=>{const a=e.target.dataset?.st;if(!a)return;if(a==="mode")mode(!ubah);else if(a==="selesai")selesai();else if(a==="batal")DL().close();else if(a==="simpan")simpanS(false,e.target);else if(a==="asli")simpanS(true,e.target)});
+for(const j of["click","submit"])document.addEventListener(j,e=>{if(!window.SUNTING||!ubah||S.contains(e.target)||e.target.closest?.("#dlg"))return;e.preventDefault();e.stopImmediatePropagation();if(j==="click"&&hal!=="kelola"&&hal!=="live")buka(e.target)},true);
+addEventListener("hashchange",()=>{if(window.SUNTING&&/^(kelola|live)$/.test(hal)){clearTimeout(tk);window.SUNTING=false;S.hidden=true;document.body.classList.remove("st-on");tampilAkun()}});
+})();

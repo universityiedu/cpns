@@ -1,0 +1,23 @@
+/* ============ gerak dan landing bergambar ============ */
+.pg{position:relative}.pg canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}.pg.siap canvas{opacity:1}.pg>img{transition:opacity .3s}.pg>img{height:100%;width:auto;max-width:100%;margin:auto;object-fit:contain}.pg.siap>img{opacity:0;pointer-events:none}
+.kertas{position:fixed;width:9px;height:13px;border-radius:2px;z-index:60;pointer-events:none}
+@keyframes masukK{from{opacity:0;transform:translateX(40px)}}@keyframes denyut{40%{transform:scale(1.03)}}
+@keyframes tekan{50%{transform:scale(.78)}}
+.smb summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.smb summary::marker{content:""}
+/* aplikasi: panggung */
+.hasil .pg{height:330px}.hasil .pg>img{height:100%;width:auto;margin:auto}
+.inf{margin:0 0 14px}.inf summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;font-size:15px;color:var(--blue);list-style:none}.inf summary::-webkit-details-marker{display:none}.inf summary::before{content:"i";width:22px;height:22px;border-radius:50%;border:2px solid;display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1}.inf p{margin:0 0 8px}
+/* animasi masuk di aplikasi */
+@keyframes naikM{from{opacity:0;transform:translateY(22px)}}@keyframes pudar{from{opacity:0}}@keyframes tumbuhX{from{transform:scaleX(0)}}@keyframes tumbuhY{from{transform:scaleY(0)}}@keyframes letup{0%{transform:scale(0)}70%{transform:scale(1.18)}}@keyframes garisG{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.baru .kepala h1,.baru .kepala p,.baru .kepala .panel{animation:naikM .5s cubic-bezier(.2,.8,.3,1) both}.baru .kepala .panel{animation-delay:.16s}
+.baru .blok h2{animation:naikM .5s .1s both}.baru .fakta>div,.baru .naik>div,.baru .fitur a,.baru .kins,.baru .ps,.baru .ins,.baru .art,.baru .gm,.baru .kg button,.baru .pilih>div{animation:naikM .5s cubic-bezier(.2,.8,.3,1) both}
+.baru :is(.fakta,.naik,.temu,.siapu,.tos,.fitur,.kinss,.ptn,.sbt,.kg,.pilih,.arts)>:nth-child(2){animation-delay:.07s}.baru :is(.fakta,.naik,.temu,.siapu,.tos,.fitur,.kinss,.ptn,.sbt,.kg,.pilih,.arts)>:nth-child(3){animation-delay:.14s}.baru :is(.fakta,.naik,.temu,.siapu,.tos,.fitur,.kinss,.ptn,.sbt,.kg,.arts)>:nth-child(4){animation-delay:.21s}.baru :is(.temu,.siapu,.tos,.fitur,.kinss,.ptn)>:nth-child(5){animation-delay:.28s}.baru :is(.temu,.siapu,.tos,.fitur,.kinss,.ptn)>:nth-child(n+6){animation-delay:.35s}
+.baru :is(.banding i,.sb-t i,.pt-t i,.tp i,.nilai i,.skb i,.kg u){animation:tumbuhX .9s .25s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}.baru .hh i{animation:tumbuhY .7s .25s both;transform-origin:bottom}.baru :is(.ats,.bwh){animation:tumbuhY .7s .2s both;transform-box:fill-box;transform-origin:bottom}
+.baru :is(.g-kd,.g-d,.g-pd){animation:letup .5s .75s both;transform-box:fill-box;transform-origin:center}
+.fitur img{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.fitur a:hover img{transform:translateY(-6px) rotate(-6deg) scale(1.06)}.btn{transition:transform .12s,background .15s}.btn:active{transform:scale(.96)}.op button{transition:transform .12s,border-color .12s}.op button:active{transform:scale(.985)}.nav a img{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.nav a[aria-current] img{transform:translateY(-3px) scale(1.12)}
+#lat .op .ya,.soal .op .ya{animation:denyut .5s}.kartu{transition:transform .4s}.balik-k{animation:balikK .45s}@keyframes balikK{from{transform:rotateY(90deg)}}
+.diam *,.diam *::before,.diam *::after{animation:none!important;transition:none!important}
+@media(max-width:900px){.hasil .pg{height:240px}}
+@media(max-width:700px){.op.gbr button{padding:8px 4px}.top-l .aksi{gap:2px}}
+@media print{.pg{display:none}}
+@media(min-width:901px){.top-a .bar{gap:10px}.top-a .nav a{padding-inline:7px;font-size:14px}.top-a .nav{gap:1px}}

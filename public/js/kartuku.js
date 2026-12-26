@@ -1,0 +1,41 @@
+/* ============================================================
+   KARTU PESERTA CEKPNS. Digambar di canvas supaya yang terlihat sama dengan yang disimpan.
+   Kartu ini milik situs, bukan kartu ujian resmi, dan tulisan itu selalu ikut tercetak.
+   ============================================================ */
+const KPK={muka:new Image(),siap:null};
+/* memakai avatar pilihan peserta bila ada */
+const WARNA_K={langit:"#a9d6f8",muda:"#f9c3d3",mint:"#a8dccb",kuning:"#ffd98a",biru:"#0f74bf",mag:"#d6145a"},avatarKartu=()=>{const p=AKUN&&AKUN.profil||{};const av=AVATAR.some(a=>a[0]===p.avatar)?p.avatar:"";if(KPK.av!==(av||(AKUN?"pratama":""))){KPK.av=av||(AKUN?"pratama":"");KPK.siap=null}KPK.wr=p.warna};
+const siapKartu=()=>KPK.siap??=Promise.all([new Promise(r=>{KPK.muka.onload=KPK.muka.onerror=r;KPK.muka.src=`assets/${KPK.av?"av/"+KPK.av:"m-cheer"}.webp`}),document.fonts?.load('800 60px "Plus Jakarta Sans"').catch(()=>{}),document.fonts?.load('600 30px "Plus Jakarta Sans"').catch(()=>{})]);
+/* sel kedua di kartu selalu berisi kabar yang memberi semangat dan bisa dipertanggungjawabkan.
+   Sebaran skor peserta SKD 2024 dari model yang sama dengan analisis: rata-rata 323, simpangan 48. */
+function kabarK({skor:s,target,peluang,k}){if(peluang&&k>=.5)return["Peluang masuk SKB",peluang];if(s==null)return["Langkah pertama","Kerjakan tryout"];const soal=(g)=>`${Math.max(1,Math.ceil((g-s)/5))} soal lagi`;if(s<311)return["Menuju ambang batas",soal(311)];if(target&&s<target)return[`Menuju target ${target}`,soal(target)];const p=Math.min(99,Math.round(fN((s-323)/48)*100));return p>=60?["Lebih tinggi dari",`${p}% peserta 2024`]:["Total ambang batas","Terlampaui"]}
+/* d: {nama, jabatan, skor, target, peluang}. target dan peluang hanya ada bila analisis sudah dibuka */
+function gambarKartu(cv,d){const c=cv.getContext("2d"),W=900,H=1240,f=(b,u)=>c.font=`${b} ${u}px "Plus Jakarta Sans",system-ui,sans-serif`,kotak=(x,y,w,h,r,w0)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=w0;c.fill()};
+ /* tulisan diperkecil sampai muat; m baris paling banyak */
+ const tulis=(t,x,y,w,u,b,wr,m=1)=>{c.fillStyle=wr;c.textAlign="left";for(;;u-=2){f(b,u);const k=t.split(" "),L=[""];for(const q of k){const n=L.at(-1)?L.at(-1)+" "+q:q;c.measureText(n).width<=w||!L.at(-1)?L[L.length-1]=n:L.push(q)}if(L.length<=m&&L.every(l=>c.measureText(l).width<=w)||u<=22){L.slice(0,m).forEach((l,i)=>c.fillText(l,x,y+i*u*1.16));return}}};
+ c.clearRect(0,0,W,H);c.save();c.beginPath();c.roundRect(0,0,W,H,46);c.clip();c.fillStyle="#fff";c.fillRect(0,0,W,H);
+ c.fillStyle="#d6145a";c.fillRect(0,0,W,236);c.strokeStyle="rgba(255,255,255,.13)";c.lineWidth=3;for(let x=-40;x<W+80;x+=96)for(let y=-20;y<240;y+=96)for(const a of[.785,-.785]){c.beginPath();c.ellipse(x+(a>0?0:48),y+24,29,15,a,0,7);c.stroke()}
+ kotak(W/2-62,26,124,20,10,"rgba(94,0,34,.45)");c.textAlign="left";c.fillStyle="#fff";f(800,68);c.fillText("Kartu Peserta",58,154);f(600,33);c.fillText("Pejuang CPNS 2026",60,202);f(800,42);c.textAlign="right";c.fillText("CekPNS",W-58,152);
+ kotak(58,272,316,372,30,KPK.av?WARNA_K[KPK.wr]||WARNA_K.langit:"#bfe0fa");c.save();c.beginPath();c.roundRect(58,272,316,372,30);c.clip();if(KPK.muka.naturalWidth&&KPK.av)c.drawImage(KPK.muka,40,292,352,352);else if(KPK.muka.naturalWidth){const h=396,w=h*KPK.muka.naturalWidth/KPK.muka.naturalHeight;c.drawImage(KPK.muka,216-w/2,276,w,h)}c.restore();
+ tulis("Nama",414,312,430,29,600,"#4a5c74");tulis(d.nama||"Namamu",414,372,430,58,800,"#0d2340",2);tulis("Jabatan impian",414,486,430,29,600,"#4a5c74");tulis(d.jabatan||"Tulis jabatan impianmu",414,534,430,40,800,"#0d2340",3);
+ const s=d.skor;tulis("Skor SKD",58,722,300,31,600,"#4a5c74");f(800,150);c.fillStyle="#07407c";c.fillText(s==null?"–":String(s),52,858);const lb=c.measureText(s==null?"–":String(s)).width;f(600,34);c.fillStyle="#4a5c74";c.fillText("dari 550",70+lb,856);
+ const G=d.target||311,x=v=>58+(W-116)*Math.min(1,v/550);kotak(58,906,W-116,42,21,"#e9ecf0");if(s!=null){c.save();c.beginPath();c.roundRect(58,906,W-116,42,21);c.clip();c.fillStyle="#2596e0";c.fillRect(58,906,x(s)-58,42);c.restore()}c.fillStyle="#d6145a";c.beginPath();c.roundRect(x(G)-5,890,10,74,5);c.fill();
+ f(700,27);const tg=d.target?`Target ${G}`:`Ambang batas ${G}`,lt=c.measureText(tg).width;c.textAlign="left";c.fillStyle="#d6145a";c.fillText(tg,Math.min(W-58-lt,Math.max(58,x(G)-lt/2)),1000);
+ const j=JADWAL.find(j=>/^Pelaksanaan SKD/.test(j[0])),n=j?hari(kini(),tgl(j[1])):null,K=[n>0?["Menuju SKD",n+" hari"]:["Tahap","SKD 2027"],kabarK(d)];
+ K.forEach(([a,b],i)=>{const kx=58+i*((W-96)/2);kotak(kx,1032,(W-136)/2,122,22,i?"#fde3ec":"#dff1fe");tulis(a,kx+26,1074,340,27,600,i?"#7d1238":"#24476b");tulis(b,kx+26,1128,330,46,800,i?"#d6145a":"#07407c")});
+ f(600,24);c.fillStyle="#4a5c74";c.textAlign="center";c.fillText("Kartu belajar dari CekPNS, bukan kartu ujian resmi.",W/2,1204);c.restore()}
+
+/* ---------- landing ---------- */
+{const bc=()=>({nama:$("#kp-n").value.trim(),jabatan:$("#kp-j").value.trim(),skor:$("#kp-s").value===""?null:Math.round(jepit(+$("#kp-s").value||0,0,550))}),cth={nama:"Rani",jabatan:"Statistisi, BPS",skor:432},isi=()=>{const d=bc();return d.nama||d.jabatan||d.skor!=null?{nama:d.nama||"Namamu",jabatan:d.jabatan||cth.jabatan,skor:d.skor??cth.skor}:cth},gb=()=>(avatarKartu(),siapKartu()).then(()=>gambarKartu($("#kp-c"),isi()));
+ new IntersectionObserver((E,o)=>{if(E[0].isIntersecting){o.disconnect();gb()}},{rootMargin:"600px"}).observe($("#kp-c"));
+ let a;$("#kp-f").addEventListener("input",()=>{gb();const e=$("#kp-a");if(!e.classList.contains("ayun")){e.classList.add("ayun");clearTimeout(a);a=setTimeout(()=>e.classList.remove("ayun"),1500)}});
+ $("#kp-f").addEventListener("submit",e=>{e.preventDefault();const d=bc();if(d.nama||d.jabatan||d.skor!=null)try{sessionStorage.setItem("kartuDraf",JSON.stringify(d))}catch{}if(AKUN)return ke("kartuku");ingatTuju("kartuku");ke("daftar");if(d.nama)$("#ak-nama").value=d.nama})}
+
+/* ---------- halaman kartu ---------- */
+const dataKartu=()=>{const k=ambil("kartuku",{}),t=T(),skorL=skor.contoh?riw.length?total(riw.at(-1)):null:total(skor),v=AKUN?.analisis&&skorL!=null?nilaiK(PETA?.[t.k],skorL):null,jab=k.jabatan||t.penuh.replace(/ Ahli Pertama/,""),sama=!k.jabatan,lolos=!cekAmbang(skor.contoh?{...riw.at(-1),jalur:"umum"}:skor).length;return{nama:k.nama||AKUN.nama.split(" ").slice(0,2).join(" "),jabatan:jab,skor:skorL??k.skor??null,...(v&&sama?{target:v.target,peluang:lolos?v.sub:"",k:lolos?v.k:0}:{})}};
+async function gambarKK(){avatarKartu();const d=dataKartu();await siapKartu();const c=document.createElement("canvas");c.width=900;c.height=1240;gambarKartu(c,d);$("#kk-i").src=c.toDataURL("image/png");KPK.blob=await new Promise(r=>c.toBlob(r,"image/png"));const F=typeof File==="function"&&new File([KPK.blob],"kartu-cekpns.png",{type:"image/png"});let b=false;try{b=!!navigator.canShare?.({files:[F]})}catch{}$("#kk-b").hidden=!b;KPK.file=F;
+ $("#kk-k").innerHTML=d.skor==null?'Skor masih kosong. <a href="#tryout">Kerjakan satu paket tryout</a> supaya terisi.':d.target?"Target dan peluang diambil dari analisismu.":AKUN.analisis?"Kosongkan jabatan untuk memakai jabatan dari analisismu, lengkap dengan target dan peluang.":'Kartu juga bisa memuat target dan peluang setelah <a href="#beli">analisis dibuka</a>.'}
+RUTE.kartuku=()=>{let d=null;try{d=JSON.parse(sessionStorage.getItem("kartuDraf"));sessionStorage.removeItem("kartuDraf")}catch{}if(d)simpan("kartuku",{...ambil("kartuku",{}),...Object.fromEntries(Object.entries(d).filter(([,v])=>v!=null&&v!==""))});const k=ambil("kartuku",{}),x=dataKartu();$("#kk-n").value=k.nama||x.nama;$("#kk-j").value=k.jabatan||"";$("#kk-j").placeholder=x.jabatan;gambarKK()};
+$("#kk-f").addEventListener("input",()=>{const k=ambil("kartuku",{});simpan("kartuku",{...k,nama:$("#kk-n").value.trim(),jabatan:$("#kk-j").value.trim()});gambarKK()});$("#kk-f").addEventListener("submit",e=>e.preventDefault());
+$("#kk-s").addEventListener("click",()=>{if(!KPK.blob)return;const a=document.createElement("a");a.href=URL.createObjectURL(KPK.blob);a.download="kartu-cekpns.png";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)});
+$("#kk-b").addEventListener("click",()=>navigator.share({files:[KPK.file],title:"Kartu CekPNS"}).catch(()=>{}));
